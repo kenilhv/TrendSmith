@@ -11,7 +11,8 @@ ever see it.
 
 Built end-to-end on **[GMI Cloud](https://www.gmicloud.ai)** — one API key drives
 the LLM (DeepSeek-V3), image generation (Seedream), text-to-speech (Inworld), and
-music (MiniMax). Deployed as a single self-contained container on AgentBox.
+music (MiniMax). Ships with a Dockerfile that builds it into a single
+self-contained container.
 
 ---
 
@@ -63,10 +64,15 @@ flowchart LR
 ```
 
 - **Site Scout** *(runs when a URL is given — pasted anywhere, even inside the brief)*:
-  scrapes your site (SSRF-guarded, no headless browser), extracts brand name, story,
+  scrapes your site (no headless browser; the URL is screened against a hostname
+  denylist for `localhost` and private-IP patterns — a string check that does not
+  resolve DNS, so a public hostname pointing at a private address passes, and
+  redirects are followed without re-checking each hop), extracts brand name, story,
   products, tone, palette hints, and your real logo, then distills it with one LLM call.
   Product-page `og:image`s become visual references automatically; logo-looking images
-  are routed to the logo slot, not the product slot.
+  are routed to the logo slot, not the product slot. Those image URLs come from the
+  remote page's own markup, and the asset ingester fetches them without applying the
+  denylist at all — worth tightening before a fully public deploy.
 - **Trend Scout**: classifies the product → targeted searches on Google News RSS and
   Reddit (keys-free, ToS-friendly) for how that category is marketed *today* → distills
   3 adaptable styles. Every layer fails soft to evergreen angles; the pipeline never
@@ -197,7 +203,7 @@ src/
   lib/
     gmi.ts        GMI client: LLM, image (i2i), TTS, music, video + mock assets
     nebius.ts     OpenAI-compatible text fallback
-    site.ts       Site Scout: scrape (SSRF-guarded) + brand distillation
+    site.ts       Site Scout: scrape (hostname denylist) + brand distillation
     trends.ts     Trend Scout: classify → category search → adaptable styles
     agents.ts     Strategist, Copywriter, Art Director + asset producers
     runner.ts     The job runner: orchestration, revision, cancellation
